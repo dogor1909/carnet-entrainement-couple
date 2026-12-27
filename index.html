@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Carnet Couple">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>Carnet Couple — Axel & Marine</title>
+<style>
+:root{--bg:#f4f2eb;--paper:#fffefa;--ink:#17251f;--muted:#66736b;--line:#e4e0d5;--axel:#a84e2a;--axelbg:#f7e9df;--marine:#326454;--marinebg:#e5f0e9;--gold:#92753c;--goldbg:#f4eedf;--shadow:0 12px 35px rgba(27,39,31,.08);--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 70px}
+header{background:var(--ink);color:#fff;border-radius:24px;padding:26px 24px;margin:10px 0 18px;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff20;border-radius:50%;right:-65px;top:-95px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+.kicker{text-transform:uppercase;letter-spacing:.15em;font-size:11px;color:#c8d4cb;font-weight:800}
+h1{font-size:clamp(28px,5vw,43px);line-height:1.05;margin:10px 0 8px;letter-spacing:-.04em}
+header p{max-width:700px;color:#d4ded7;margin:0}
+.header-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.pill{display:inline-flex;align-items:center;border:1px solid #ffffff35;border-radius:99px;padding:5px 10px;font-size:12px;color:#f5f7f5}
+.tabs{display:flex;gap:8px;overflow:auto;padding:4px 1px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:10px 14px;border-radius:99px;white-space:nowrap;font-weight:700;font-size:13px}
+.tab.active{background:var(--ink);color:white;border-color:var(--ink)}
+main{display:grid;gap:16px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.panel h2{font-size:21px;letter-spacing:-.025em;margin:0 0 8px}
+.panel h3{font-size:16px;margin:0 0 7px}
+.sub{color:var(--muted);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat{padding:14px;border-radius:14px;background:#f6f4ee;border:1px solid var(--line)}
+.stat strong{display:block;font-size:22px;letter-spacing:-.04em}
+.stat span{font-size:12px;color:var(--muted)}
+.person{border-top:4px solid var(--axel)}
+.person.marine{border-color:var(--marine)}
+.person h3{display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--axel)}
+.marine .dot{background:var(--marine)}
+.notice{padding:13px 15px;border-radius:13px;background:var(--goldbg);border:1px solid #e8ddc4;color:#55451f;margin:12px 0}
+.notice.red{background:#fff0eb;border-color:#f0d0c3;color:#713d2d}
+.notice.green{background:var(--marinebg);border-color:#cfe2d5;color:#244b3e}
+.controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+select,input[type=date],input[type=number],input[type=text],textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:white;color:var(--ink);max-width:100%}
+textarea{width:100%;min-height:84px;resize:vertical}
+.btn{border:0;border-radius:10px;background:var(--ink);color:#fff;padding:10px 14px;font-weight:700}
+.btn.secondary{background:#ece9df;color:var(--ink)}
+.btn.axel{background:var(--axel)}.btn.marine{background:var(--marine)}
+.btn.small{padding:7px 10px;font-size:12px}
+.weekbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.progress{height:9px;background:#ebe8df;border-radius:20px;overflow:hidden;margin:10px 0 4px}
+.progress>span{display:block;height:100%;background:var(--marine);width:0;transition:width .2s}
+.session{border:1px solid var(--line);border-radius:15px;margin:12px 0;overflow:hidden}
+.session-head{padding:14px 15px;background:#f8f6f0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.session-head h3{margin:0;font-size:16px}
+.session-head p{margin:3px 0 0;color:var(--muted);font-size:12px}
+.tag{font-size:11px;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--goldbg);color:#66532a;white-space:nowrap}
+.session-body{padding:13px 15px}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #efede6}
+.task:last-child{border-bottom:0}
+.task input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--marine);flex:0 0 auto}
+.task label{flex:1}
+.task label strong{display:block;font-size:14px}
+.task label small{display:block;color:var(--muted);font-size:12px}
+.task.done label{text-decoration:line-through;color:#89928b}
+.session-foot{border-top:1px solid var(--line);padding:12px 15px;background:#fcfbf7;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.session-foot label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+.session-foot input{width:100%}
+.mini{font-size:12px;color:var(--muted)}
+.hidden{display:none!important}
+.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.exercise-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.exercise{border:1px solid var(--line);padding:12px;border-radius:12px}
+.exercise strong{display:block}
+.exercise small{color:var(--muted)}
+.footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+@media(max-width:700px){.wrap{padding:10px 10px 50px}.grid,.grid3,.exercise-list{grid-template-columns:1fr}.panel{padding:16px}.session-foot{grid-template-columns:1fr}.tabs{margin:0 -10px;padding-left:10px;padding-right:10px}header{padding:22px 18px}}
+@media print{body{background:white}.tabs,.controls,.btn,.footer{display:none!important}.wrap{max-width:none;padding:0}.panel{box-shadow:none;break-inside:avoid}header{background:white;color:black;border:1px solid #ccc}header p,.kicker{color:#444}.hidden{display:block!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div class="kicker">Votre programme évolutif · Décembre 2026 → Novembre 2027</div>
+ <h1>Carnet d’entraînement<br>Axel & Marine</h1>
+ <p>Un programme commun, deux parcours adaptés, quatre rendez-vous en semaine, des séances détaillées en salle et un suivi à cocher au fil des semaines.</p>
+ <div class="header-meta"><span class="pill">4 séances maximum / semaine</span><span class="pill">Lundi → vendredi selon le parcours</span><span class="pill">Suivi enregistré sur cet appareil</span><span class="pill">Fonctionne hors ligne</span></div>
+</header>
+
+<nav class="tabs" aria-label="Navigation">
+ <button class="tab active" data-tab="home">Accueil</button>
+ <button class="tab" data-tab="axel">Parcours Axel</button>
+ <button class="tab" data-tab="marine">Parcours Marine</button>
+ <button class="tab" data-tab="week">Semaine à cocher</button>
+ <button class="tab" data-tab="machines">Machines & circuits</button>
+ <button class="tab" data-tab="goals">Objectifs & étapes</button>
+ <button class="tab" data-tab="tracking">Suivi</button>
+ <button class="tab" data-tab="data">Partager / données</button>
+</nav>
+
+<main>
+<section id="home" class="view">
+ <div class="panel">
+  <h2>Le cap de l’année</h2>
+  <p class="sub">Un plan progressif, avec une priorité à la régularité, à la récupération et à la santé. Les quatre créneaux sont placés en semaine : aucun entraînement obligatoire le week-end.</p>
+  <div class="grid3">
+   <div class="stat"><strong>4</strong><span>créneaux hebdomadaires au maximum</span></div>
+   <div class="stat"><strong>17 km</strong><span>trail visé par Axel en février 2027, si préparation et santé le permettent</span></div>
+   <div class="stat"><strong>10 km</strong><span>objectif de Marine début février 2027, sans pression de chrono</span></div>
+  </div>
+  <div class="notice green"><strong>Point santé — Axel :</strong> tu as indiqué que tes douleurs lombaires et leur irradiation ont disparu. C’est encourageant. Reprends néanmoins progressivement : vérifie que la marche, les mouvements du quotidien, le renforcement léger et les footings faciles restent sans douleur pendant et après l’effort. Si les symptômes reviennent, interromps la séance et demande un avis médical ou kiné avant de poursuivre.</div>
+  <div class="notice"><strong>Point santé — Marine :</strong> reprise sportive autorisée selon les informations communiquées. Après la fausse couche récente, augmenter très progressivement et rester guidée par les sensations. En cas de douleur pelvienne, reprise/augmentation des saignements, malaise ou fatigue inhabituelle, arrêter et demander conseil à un professionnel de santé.</div>
+ </div>
+ <div class="grid">
+  <div class="panel person"><h3><span class="dot"></span> Axel · endurance, trail, marathon</h3><p class="sub">Objectif de poids progressif : 95 kg → environ 85 kg à terme, sans régime agressif. Construire une base durable avant la préparation du Marathon Nice-Cannes de novembre 2027.</p><ul><li>Douleurs actuellement disparues : reprise progressive, en surveillant toute réapparition pendant et après l’effort.</li><li>Renforcement sur machines et cardio sans douleur.</li><li>Construire progressivement l’endurance, puis préparer le trail et le marathon.</li><li>Allure marathon envisagée : 3 h 30 à 3 h 45, objectif à réévaluer selon les progrès.</li></ul></div>
+  <div class="panel person marine"><h3><span class="dot"></span> Marine · reprise, tonification, 10 km</h3><p class="sub">Reprendre confiance et retrouver une routine, avec du renforcement sur machines et une progression course/marche vers 10 km.</p><ul><li>Deux séances de renforcement adaptées et deux créneaux cardio faciles.</li><li>Augmenter d’abord la durée confortable, pas la vitesse.</li><li>Repère d’allure évoqué : 6:00–6:30/km, uniquement si cela devient naturel.</li><li>Le 10 km de début février reste un objectif indicatif, pas une obligation.</li></ul></div>
+ </div>
+ <div class="panel">
+  <h2>Comment utiliser le carnet</h2>
+  <ol><li>Ouvre <strong>Semaine à cocher</strong> et choisis le bloc et la semaine.</li><li>Déplie les séances, coche chaque exercice ou étape terminée.</li><li>Renseigne éventuellement les charges, sensations et notes.</li><li>Les coches et notes sont sauvegardées automatiquement sur ce téléphone/navigateur.</li><li>Pour transmettre la progression à Marine, utilise <strong>Partager / données</strong> : exporte puis importe le fichier de sauvegarde sur l’autre appareil.</li></ol>
+  <div class="notice green">Les semaines de Noël et du Nouvel An suivent le programme habituel : gardez vos quatre rendez-vous prévus, adaptez seulement l’intensité si la fatigue ou l’organisation le nécessite.</div>
+ </div>
+</section>
+
+<section id="axel" class="view hidden">
+ <div class="panel person">
+  <h2><span class="dot"></span> Parcours Axel</h2>
+  <p class="sub">33 ans · 183 cm · 95 kg au départ · 3 sorties habituelles de 10–12 km avant les douleurs. Objectif : perdre progressivement environ 10 kg, retrouver une course régulière et préparer le marathon de novembre 2027.</p>
+  <div class="notice green"><strong>État actuel :</strong> tu as précisé que les douleurs lombaires avec irradiation dans la fesse ou la jambe ont disparu. C’est une évolution positive. Reprends par étapes : d’abord des séances faciles et courtes, puis augmente progressivement si tu restes sans douleur pendant l’effort et dans les 24–48 h qui suivent. Si la douleur ou l’irradiation réapparaît, arrête la progression et demande un avis médical ou kiné.</div>
+  <h3>Organisation hebdomadaire cible (quatre jours, avec une séance combinée)</h3>
+  <div class="table-wrap"><table><tr><th>Jour</th><th>Contenu</th><th>Intention</th></tr>
+  <tr><td>Lundi</td><td>Haut du corps sur machines + gainage adapté</td><td>Renforcement sans surcharger le dos</td></tr>
+  <tr><td>Mardi</td><td>Cardio facile / course selon feu vert</td><td>Développer l’endurance sans forcer</td></tr>
+  <tr><td>Mercredi</td><td>Renforcement bas du corps + 20–25 min de footing très facile (facultatif)</td><td>Force et troisième contact course, sans fatigue</td></tr>
+  <tr><td>Jeudi</td><td>Sortie longue progressive</td><td>Développer l’endurance spécifique trail / marathon</td></tr></table></div>
+  <h3 style="margin-top:18px">Repères de progression</h3>
+  <ul><li>Structure cible : trois sorties course (dont une courte et facile accolée au renforcement) et deux séances de musculation réparties sur quatre jours.</li><li>Reprendre par footing facile ou alternance marche/course, selon ce qui est le mieux toléré.</li><li>Augmenter une seule variable à la fois : durée, fréquence ou intensité.</li><li>Garder la majorité des efforts faciles ; les séances rapides ne viennent qu’après une base stable.</li><li>Pour la perte de poids : viser une évolution lente, compatible avec le sommeil, la récupération et les repas en couple.</li><li>Surveiller aussi les 24–48 h après les séances : une douleur qui revient le lendemain est un signal pour réduire la charge.</li></ul>
+ </div>
+</section>
+
+<section id="marine" class="view hidden">
+ <div class="panel person marine">
+  <h2><span class="dot"></span> Parcours Marine</h2>
+  <p class="sub">33 ans · 167 cm · 72 kg au départ. Objectifs : reprendre une activité régulière, se renforcer, se tonifier et préparer progressivement un 10 km début février.</p>
+  <div class="notice"><strong>Reprise :</strong> l’autorisation de reprise sportive a été indiquée. Après une interruption d’environ six semaines et une fausse couche récente, privilégier les efforts faciles, la progressivité et les sensations. Le calendrier de course peut être repoussé si nécessaire.</div>
+  <h3>Organisation hebdomadaire</h3>
+  <div class="table-wrap"><table><tr><th>Jour</th><th>Contenu</th><th>Intention</th></tr>
+  <tr><td>Lundi</td><td>Renforcement machines — bas du corps, léger à modéré</td><td>Recréer les habitudes et la force</td></tr>
+  <tr><td>Mardi</td><td>Cardio facile / course-marche</td><td>Reprendre le souffle sans pression</td></tr>
+  <tr><td>Mercredi</td><td>Repos ou mobilité légère</td><td>Récupération</td></tr>
+  <tr><td>Jeudi</td><td>Renforcement machines — haut du corps + 15–25 min de footing facile</td><td>Renforcement général et troisième contact course léger</td></tr>
+  <tr><td>Vendredi</td><td>Sortie d’endurance progressive</td><td>Construire la capacité à courir 10 km</td></tr></table></div>
+  <p class="mini">Le carnet répartit les quatre séances du programme sur lundi, mardi, jeudi et vendredi pour Marine. Aucun entraînement obligatoire le week-end.</p>
+  <h3 style="margin-top:18px">Repères pour le 10 km</h3>
+  <ul><li>Structure cible : trois contacts course par semaine (une sortie courte facile intégrée au jour de renforcement) et deux séances de musculation sur quatre jours.</li><li>Le rythme de 6:00–6:30/km est une indication future, pas une allure à imposer dès la reprise.</li><li>Éviter de rattraper une séance manquée en doublant le lendemain.</li><li>Si la fatigue ou les symptômes augmentent, alléger ou interrompre et demander un avis médical.</li></ul>
+ </div>
+</section>
+
+<section id="week" class="view hidden">
+ <div class="panel">
+  <div class="weekbar"><div><h2>Votre semaine à cocher</h2><p class="sub">Choisis le bloc puis la semaine. Les coches sont conservées automatiquement.</p></div><div class="controls"><label class="mini" for="blockSelect">Bloc</label><select id="blockSelect"></select><label class="mini" for="weekSelect">Semaine</label><select id="weekSelect"></select></div></div>
+  <div id="weekTitle"></div>
+  <div class="grid" style="margin-top:14px">
+   <div class="stat"><strong id="doneCount">0 / 8</strong><span>étapes cochées (deux parcours)</span><div class="progress"><span id="weekProgress"></span></div></div>
+   <div class="stat"><strong id="weekFocus">Reprise progressive</strong><span>orientation du bloc</span></div>
+  </div>
+  <div id="sessions"></div>
+ </div>
+</section>
+
+<section id="machines" class="view hidden">
+ <div class="panel">
+  <h2>Bibliothèque des machines & circuits</h2>
+  <p class="sub">Les charges sont indicatives : choisir une résistance qui permet de garder une exécution contrôlée, sans douleur et avec 2 à 3 répétitions « en réserve ».</p>
+  <div class="notice">Pour Axel, les douleurs sont actuellement disparues. Réintroduire les machines du bas du corps avec des charges légères et une amplitude confortable. Ne pas aller à l’échec ; arrêter si une douleur lombaire ou une irradiation réapparaît, y compris après la séance.</div>
+  <h3>Circuit A — Bas du corps (Marine, reprise douce)</h3>
+  <div class="exercise-list">
+   <div class="exercise"><strong>Presse à cuisses</strong><small>2–3 × 10–12 · amplitude confortable · repos 90 s</small></div>
+   <div class="exercise"><strong>Leg curl assis</strong><small>2–3 × 12 · repos 60–90 s</small></div>
+   <div class="exercise"><strong>Abducteurs</strong><small>2 × 12–15 · contrôle du mouvement</small></div>
+   <div class="exercise"><strong>Hip thrust machine</strong><small>2 × 10–12 · léger, sans gêne</small></div>
+   <div class="exercise"><strong>Mollets à la machine</strong><small>2 × 12–15 · amplitude confortable</small></div>
+  </div>
+  <h3 style="margin-top:20px">Circuit B — Haut du corps (tous les deux, adapté individuellement)</h3>
+  <div class="exercise-list">
+   <div class="exercise"><strong>Chest press</strong><small>2–3 × 10–12 · repos 60–90 s</small></div>
+   <div class="exercise"><strong>Tirage vertical</strong><small>2–3 × 10–12 · épaules basses</small></div>
+   <div class="exercise"><strong>Rowing assis guidé</strong><small>2–3 × 10–12 · dos neutre, sans douleur</small></div>
+   <div class="exercise"><strong>Élévations latérales machine</strong><small>2 × 12–15 · léger</small></div>
+   <div class="exercise"><strong>Poulie triceps</strong><small>2 × 12–15 · contrôle</small></div>
+   <div class="exercise"><strong>Curl biceps machine/poulie</strong><small>2 × 12–15 · contrôle</small></div>
+  </div>
+  <h3 style="margin-top:20px">Circuit C — Bas du corps (Axel, uniquement après validation)</h3>
+  <div class="exercise-list">
+   <div class="exercise"><strong>Presse à cuisses</strong><small>2–3 × 8–12 · amplitude indolore</small></div>
+   <div class="exercise"><strong>Leg curl</strong><small>2–3 × 10–12</small></div>
+   <div class="exercise"><strong>Leg extension</strong><small>2 × 10–12 · léger à modéré</small></div>
+   <div class="exercise"><strong>Abducteurs</strong><small>2 × 12–15</small></div>
+  </div>
+  <h3 style="margin-top:20px">Cardio en salle</h3>
+  <div class="exercise-list">
+   <div class="exercise"><strong>Vélo</strong><small>Faible impact, commencer facile 10–20 min.</small></div>
+   <div class="exercise"><strong>Elliptique</strong><small>À tester seulement si confortable et autorisé.</small></div>
+   <div class="exercise"><strong>Tapis</strong><small>Marche puis course/marche si progression validée.</small></div>
+   <div class="exercise"><strong>Rameur</strong><small>À éviter si la position ou la flexion sollicite le bas du dos.</small></div>
+  </div>
+ </div>
+</section>
+
+<section id="goals" class="view hidden">
+ <div class="panel">
+  <h2>Objectifs & grandes étapes</h2>
+  <p class="sub">Le programme est organisé en blocs de quatre semaines. La quatrième semaine sert à assimiler et ajuster, pas à battre un record.</p>
+  <div class="table-wrap"><table><thead><tr><th>Période</th><th>Axel</th><th>Marine</th><th>Intention</th></tr></thead><tbody id="milestones"></tbody></table></div>
+  <div class="notice">Les dates et objectifs de course restent indicatifs. Une douleur persistante, une récupération insuffisante ou une interruption de plusieurs jours justifie de répéter un bloc plutôt que de passer au suivant.</div>
+ </div>
+</section>
+
+<section id="tracking" class="view hidden">
+ <div class="panel">
+  <h2>Suivi personnel</h2>
+  <p class="sub">Le poids est facultatif. Le plus important : énergie, sommeil, régularité, douleurs et plaisir de s’entraîner.</p>
+  <form id="trackForm">
+   <div class="grid">
+    <label>Personne<br><select id="trackPerson"><option>Axel</option><option>Marine</option></select></label>
+    <label>Date<br><input type="date" id="trackDate" required></label>
+    <label>Poids (kg, facultatif)<br><input type="number" id="trackWeight" min="30" max="250" step=".1" placeholder="ex. 94,5"></label>
+    <label>Énergie (1 à 5)<br><select id="trackEnergy"><option value="">Non renseigné</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+   </div>
+   <p><label>Notes / sensations / douleurs<br><textarea id="trackNotes" placeholder="Sommeil, motivation, séance, douleurs, récupération…"></textarea></label></p>
+   <button class="btn" type="submit">Enregistrer cette entrée</button>
+  </form>
+  <div style="margin-top:20px" class="table-wrap"><table><thead><tr><th>Date</th><th>Personne</th><th>Poids</th><th>Énergie</th><th>Notes</th><th></th></tr></thead><tbody id="trackRows"></tbody></table></div>
+ </div>
+</section>
+
+<section id="data" class="view hidden">
+ <div class="panel">
+  <h2>Partager le carnet & sauvegarder les données</h2>
+  <p class="sub">Le fichier HTML peut être envoyé à Marine et ouvert sur son téléphone. Chaque appareil conserve ensuite ses propres coches et notes.</p>
+  <div class="notice"><strong>Important :</strong> les coches ne se synchronisent pas automatiquement entre deux téléphones. Pour partager les progrès, exporte une sauvegarde JSON depuis un appareil, envoie-la, puis importe-la sur l’autre. Faire une sauvegarde régulièrement évite de perdre le suivi si le navigateur est réinitialisé.</div>
+  <div class="controls"><button class="btn" id="exportBtn" type="button">Exporter ma sauvegarde</button><label class="btn secondary" for="importFile">Importer une sauvegarde</label><input id="importFile" type="file" accept=".json,application/json" class="hidden"><button class="btn secondary" id="printBtn" type="button">Imprimer le programme</button></div>
+  <p class="mini" id="dataStatus" role="status">Initialisation de la sauvegarde automatique…</p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <h3>Réinitialiser</h3>
+  <p class="mini">Cette action efface les coches et les données de suivi de cet appareil uniquement.</p>
+  <button class="btn secondary" id="resetBtn" type="button">Effacer les données locales</button>
+ </div>
+</section>
+</main>
+<div class="footer">Carnet privé Axel & Marine · Fichier autonome · Aucune donnée envoyée en ligne</div>
+</div>
+
+<script>
+(async () => {
+const START = new Date(2026,11,14); // lundi 14 décembre 2026
+const STORE = 'carnet-couple-axel-marine-v5';
+const LEGACY_STORE = 'carnet-couple-axel-marine-v4';
+const DB_NAME = 'carnet-couple-axel-marine';
+const DB_STORE = 'sauvegardes';
+const phases = [
+ ['Déc. 2026 · Reprise & fêtes','Installation des habitudes et progression régulière pendant les fêtes.','Reprise progressive, avec les quatre rendez-vous habituels.','Conserver une semaine normale à Noël et au Nouvel An, en adaptant au besoin les séances aux sensations.'],
+ ['Janv. 2027 · Base générale','Renforcement régulier et cardio facile ; course seulement après feu vert médical.','Prom’Classic 10 km le dimanche 10 janvier ; semaine d’affûtage du 4 au 10 janvier, puis reprise progressive.','Construire la régularité sans forcer l’allure.'],
+ ['Fév. 2027 · Objectifs proches','Trail 17 km uniquement si reprise validée et préparation suffisante ; sinon reporter.','10 km début février si elle se sent prête ; sinon reporter sereinement.','Pas de rattrapage ni de pic de charge.'],
+ ['Mars 2027 · Consolidation','Consolider endurance et force, sans précipiter le volume.','Consolider la course continue et le renforcement.','Répéter les semaines si nécessaire.'],
+ ['Avr. 2027 · Construction endurance','Début de construction longue distance si dos stable et accord médical ; allure facile, repère évoqué autour de 5:10/km à confirmer.','Maintenir 2 séances de renforcement et 2 sorties faciles.','Augmenter le volume graduellement.'],
+ ['Mai 2027 · Endurance','Développer progressivement la durée des sorties ; intégrer terrain vallonné si toléré.','Endurance générale et aisance respiratoire.','Semaine 4 allégée.'],
+ ['Juin 2027 · Force & endurance','Renforcement spécifique et sorties progressives ; pas d’intensité si fatigue/douleur.','Continuer la routine, adapter les charges.','Régularité avant vitesse.'],
+ ['Juil. 2027 · Base trail','Sorties nature progressives si préparation adéquate ; apprendre à gérer l’effort en côte.','Maintien cardio et renforcement.','Hydratation et chaleur à prendre en compte.'],
+ ['Août 2027 · Consolidation','Entretenir la base, garder une récupération suffisante.','Entretenir les acquis, rythme souple.','Adapter selon vacances et chaleur.'],
+ ['Sept. 2027 · Préparation marathon','Début du bloc marathon structuré si santé et volume le permettent.','Programme d’entretien selon envies.','Ne pas viser le chrono au détriment de la santé.'],
+ ['Oct. 2027 · Spécifique marathon','Sorties longues progressives, allure marathon seulement si base solide et absence de douleur.','Soutenir la routine sans obligation de course.','Prévoir une semaine de relâche avant course.'],
+ ['Nov. 2027 · Affûtage & marathon','Réduire progressivement la charge, récupérer, Marathon Nice-Cannes si préparation complète.','Accompagnement et récupération.','Objectif Axel 3 h 30–3 h 45 à réévaluer, jamais garanti.']
+];
+let db = {checks:{}, notes:{}, logs:[]};
+const $ = id => document.getElementById(id);
+let localStorageOK = false;
+let indexedDBOK = false;
+let idb = null;
+
+function openDatabase(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB indisponible'));return;}
+  const request=indexedDB.open(DB_NAME,1);
+  request.onupgradeneeded=()=>{const d=request.result;if(!d.objectStoreNames.contains(DB_STORE))d.createObjectStore(DB_STORE);};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Ouverture impossible'));
+  request.onblocked=()=>reject(new Error('Base bloquée'));
+ });
+}
+function readIndexed(){
+ return new Promise((resolve,reject)=>{
+  try{
+   const tx=idb.transaction(DB_STORE,'readonly');
+   const req=tx.objectStore(DB_STORE).get('current');
+   req.onsuccess=()=>resolve(req.result||null);
+   req.onerror=()=>reject(req.error);
+  }catch(e){reject(e);}
+ });
+}
+function writeIndexed(snapshot){
+ return new Promise((resolve,reject)=>{
+  try{
+   const tx=idb.transaction(DB_STORE,'readwrite');
+   tx.objectStore(DB_STORE).put(snapshot,'current');
+   tx.oncomplete=()=>resolve();
+   tx.onerror=()=>reject(tx.error||new Error('Écriture impossible'));
+   tx.onabort=()=>reject(tx.error||new Error('Écriture annulée'));
+  }catch(e){reject(e);}
+ });
+}
+async function initStorage(){
+ let localData=null, oldData=null, indexedData=null;
+ try{
+  localData=JSON.parse(localStorage.getItem(STORE)||'null');
+  oldData=JSON.parse(localStorage.getItem(LEGACY_STORE)||'null');
+  localStorageOK=true;
+ }catch(e){localStorageOK=false;}
+ try{idb=await openDatabase();indexedDBOK=true;indexedData=await readIndexed();}catch(e){indexedDBOK=false;}
+ const candidates=[localData,oldData,indexedData].filter(x=>x&&typeof x==='object');
+ // Merge all available stores so that upgrading the file does not discard older checkmarks.
+ for(const item of candidates){
+  db.checks={...db.checks,...(item.checks||{})};
+  db.notes={...db.notes,...(item.notes||{})};
+  if(Array.isArray(item.logs)) db.logs=[...db.logs,...item.logs];
+ }
+ // Remove duplicate tracking entries if the same data existed in both stores.
+ const seen=new Set();
+ db.logs=db.logs.filter(x=>{const k=[x.date,x.person,x.weight,x.energy,x.notes].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+ updateStorageStatus();
+}
+function updateStorageStatus(message){
+ const el=$('dataStatus'); if(!el)return;
+ if(message){el.textContent=message;return;}
+ const methods=[localStorageOK?'stockage navigateur':'',indexedDBOK?'base de données locale':''].filter(Boolean);
+ el.textContent=methods.length
+  ? 'Sauvegarde automatique active ('+methods.join(' + ')+') · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
+  : '⚠️ Sauvegarde automatique non disponible dans ce mode d’ouverture. Utilise « Exporter ma sauvegarde » après tes modifications ou ouvre le fichier dans Chrome.';
+}
+function save(){
+ const snapshot=JSON.parse(JSON.stringify(db));
+ let wrote=false;
+ if(localStorageOK){
+  try{localStorage.setItem(STORE,JSON.stringify(snapshot));wrote=true;}catch(e){localStorageOK=false;}
+ }
+ if(indexedDBOK){
+  writeIndexed(snapshot).then(()=>{wrote=true;updateStorageStatus('Sauvegarde effectuée dans le stockage local du navigateur · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));}).catch(()=>{indexedDBOK=false;updateStorageStatus();});
+ }
+ if(!localStorageOK&&!indexedDBOK) updateStorageStatus('⚠️ Le navigateur bloque le stockage automatique. Exporte une sauvegarde JSON après tes modifications.');
+ else if(localStorageOK) updateStorageStatus('Sauvegarde effectuée · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function weekDate(w){const d=new Date(START);d.setDate(d.getDate()+w*7);return d;}
+function dateLabel(d){return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});}
+function phaseIndex(w){return Math.min(11,Math.floor(w/4));}
+function weekKey(w){return 'w'+w;}
+function task(id, title, detail){return {id,title,detail};}
+function sessionsFor(w){
+ const p=phaseIndex(w), early=(p<=2);
+ const axRun = p===0 ? 'Footing facile 40–50 min (environ 7–9 km), allure conversationnelle' :
+  p<=2 ? 'Séance 50–65 min : 15 min faciles + 3 × 6 min soutenues mais maîtrisées (récup. 3 min) + retour au calme' :
+  p<=4 ? 'Séance 55–70 min : 15 min faciles + 3 × 8 min soutenues (récup. 3 min) + retour au calme' :
+  p<=7 ? 'Endurance 60–80 min (environ 10–14 km), terrain souple ou vallonné si toléré' :
+  p<=9 ? 'Séance 65–85 min : endurance facile avec 2 × 12 min à allure soutenue contrôlée' :
+  'Séance spécifique adaptée au bloc marathon, sans forcer si fatigue ou gêne';
+ const axThu = p===0 ? 'Sortie longue facile 70–80 min (environ 12–14 km), allure très confortable' :
+  p<=2 ? 'Sortie longue facile 85–100 min (environ 14–17 km), terrain roulant ; objectif trail seulement si la préparation est régulière' :
+  p<=4 ? 'Sortie longue 90–110 min, avec quelques portions vallonnées si bien tolérées' :
+  p<=7 ? 'Sortie longue 95–120 min, dénivelé modéré et marche active dans les côtes' :
+  p<=9 ? 'Sortie longue progressive 105–140 min selon récupération et objectif du bloc' :
+  'Sortie longue spécifique du plan marathon, avec allègement planifié';
+ const marineRun = p===0 ? '35–45 min faciles en continu ou course/marche, respiration confortable' :
+  p===1 ? '45–50 min : 15 min faciles + 4 × 3 min à allure soutenue contrôlée (récup. 2 min) + retour au calme' :
+  p===2 ? '45–60 min faciles ; objectif de temps en mouvement et aisance, pas de chrono' :
+  p<=4 ? '45–55 min faciles, avec 3 × 6 min à allure 10 km ressentie (récup. 3 min)' :
+  '45–60 min faciles, sans imposer d’allure';
+ const marineThu = p===0 ? 'Sortie d’endurance 45–50 min à allure conversationnelle' :
+  p<=2 ? 'Sortie d’endurance 50–60 min ; garder une allure facile et régulière' :
+  p<=4 ? 'Sortie d’endurance 50–65 min, sans accélération finale' :
+  'Sortie d’endurance 50–65 min, facile et régulière';
+ const scale = 'Semaine normale : conserver les séries et les durées prévues. Progresser seulement si la semaine précédente a été bien tolérée.';
+ const axUpper = [
+  task('ax1','Chest press machine','3 × 10–12 · repos 75 s · garder 2 répétitions en réserve'),
+  task('ax2','Tirage vertical','3 × 10–12 · repos 75 s · mouvement contrôlé'),
+  task('ax3','Rowing assis guidé','2–3 × 10–12 · dos neutre, arrêter si douleur'),
+  task('ax4','Élévations latérales machine','2 × 12–15 · léger'),
+  task('ax5','Triceps poulie','2 × 12–15 · léger à modéré')
+ ];
+ const axLower = [
+  task('ax6','Presse à cuisses','3 × 10–12 · charge progressive, amplitude confortable'),
+  task('ax7','Leg curl assis','3 × 10–12 · contrôle'),
+  task('ax8','Leg extension','2 × 10–12 · léger'),
+  task('ax9','Abducteurs machine','2 × 12–15 · sans compensation'),
+  task('ax10','Mollets machine','2 × 12–15 · amplitude confortable')
+ ];
+ const marLower = [
+  task('ma1','Presse à cuisses','3 × 10–12 · charge modérée, garder 2 répétitions en réserve'),
+  task('ma2','Leg curl assis','3 × 10–12 · contrôle'),
+  task('ma3','Abducteurs machine','3 × 12–15 · contrôlé'),
+  task('ma4','Hip thrust machine','2 × 10–12 · léger, sans gêne'),
+  task('ma5','Vélo doux','5–10 min d’échauffement')
+ ];
+ const marUpper = [
+  task('ma6','Chest press','3 × 10–12 · charge modérée'),
+  task('ma7','Tirage vertical','3 × 10–12 · contrôlé'),
+  task('ma8','Rowing assis','3 × 10–12 · contrôlé'),
+  task('ma9','Élévations latérales','2 × 12–15'),
+  task('ma10','Marche ou vélo','10–15 min facile')
+ ];
+ const sessions = [
+  {who:'Axel',day:'Lundi',kind:'Salle · haut du corps',title:'Renforcement haut du corps',desc:scale,tasks:axUpper,alert:'Douleurs actuellement disparues : reprendre léger. Si douleur lombaire ou irradiation réapparaît pendant ou après la séance, arrêter et réévaluer.'},
+  {who:'Axel',day:'Mardi',kind:'Cardio / course conditionnelle',title:'Endurance facile',desc:axRun,tasks:[task('ax11','Échauffement progressif','5–8 min de marche ou vélo très facile'),task('ax12','Bloc cardio',''+axRun),task('ax13','Retour au calme','5 min très facile + noter les sensations')],alert:'Tu as indiqué que les douleurs ont disparu. Reprendre progressivement et interrompre si douleur ou irradiation réapparaît.'},
+  {who:'Axel',day:'Mercredi',kind:'Salle · bas du corps conditionnel',title:'Renforcement bas du corps',desc:'Circuit jambes en charges progressives, puis petit footing de récupération si la séance est bien tolérée.',tasks:[...axLower,task('ax17','Footing de récupération (après les machines ou séparé)','25–30 min très facile, environ 4–5 km ; supprimer si jambes lourdes ou si une gêne apparaît')],alert:'Les douleurs sont parties : c’est positif. Augmenter progressivement les charges et le volume ; si douleur lombaire ou irradiation réapparaît pendant ou après la séance, arrêter et réévaluer.'},
+  {who:'Axel',day:'Jeudi',kind:'Cardio facile',title:'Deuxième séance d’endurance',desc:axThu,tasks:[task('ax14','Échauffement','5–8 min très facile'),task('ax15','Endurance',''+axThu),task('ax16','Retour au calme','5 min facile')],alert:'Pas de fractionné tant que la base et la santé ne sont pas stabilisées.'},
+  {who:'Marine',day:'Lundi',kind:'Salle · bas du corps',title:'Renforcement bas du corps',desc:'Effort facile à modéré ; respiration fluide ; pas de douleur.',tasks:marLower,alert:'En cas de douleur pelvienne, saignements qui augmentent, malaise ou fatigue inhabituelle : arrêter et demander conseil.'},
+  {who:'Marine',day:'Mardi',kind:'Cardio / course-marche',title:'Endurance progressive',desc:marineRun,tasks:[task('ma11','Échauffement','5 min de marche active'),task('ma12','Course / marche',''+marineRun),task('ma13','Retour au calme','5 min de marche')],alert:'Rester à une intensité permettant de parler. Ne pas chercher à tenir 6:00/km.'},
+  {who:'Marine',day:'Jeudi',kind:'Salle · haut du corps',title:'Renforcement haut du corps',desc:'Mouvements contrôlés, charges confortables.',tasks:[...marUpper,task('ma17','Footing facile (après les machines ou séparé)','20–25 min très facile ; supprimer si fatigue ou gêne')],alert:'Garder cette sortie courte et facile ; l’objectif est un troisième contact léger avec la course, pas une séance supplémentaire intense.'},
+  {who:'Marine',day:'Vendredi',kind:'Cardio facile',title:'Cardio doux complémentaire',desc:marineThu,tasks:[task('ma14','Mise en route','5 min très facile'),task('ma15','Cardio continu',''+marineThu),task('ma16','Mobilité douce','5 min si agréable')],alert:'Si la récupération est insuffisante, remplacer par repos.'}
+ ].map(s=>({...s, week:w}));
+
+ // Semaine de course de Marine : Prom’Classic, dimanche 10 janvier 2027 (semaine 4).
+ if(w===3){
+  const marineRaceWeek=[
+   {who:'Marine',day:'Lundi',kind:'Mobilité / haut du corps léger',title:'Activation légère avant course',desc:'Pas de renforcement des jambes cette semaine. Haut du corps très léger ou mobilité, sans fatigue.',tasks:[
+    task('race_ma1','Mobilité douce','8–10 min, sans douleur'),
+    task('race_ma2','Haut du corps facultatif','1–2 séries légères de chest press et tirage, arrêter loin de l’échec'),
+    task('race_ma3','Respiration et récupération','5 min tranquilles')
+   ],alert:'Objectif : arriver fraîche dimanche. Ne pas chercher à progresser en musculation cette semaine.'},
+   {who:'Marine',day:'Mardi',kind:'Course facile',title:'Dernier footing facile',desc:'25–35 min très faciles, en aisance respiratoire. Pas de fractionné.',tasks:[
+    task('race_ma4','Échauffement','5 min de marche active'),
+    task('race_ma5','Footing facile','25–35 min à allure conversationnelle, sans chercher le chrono'),
+    task('race_ma6','Retour au calme','5 min de marche')
+   ],alert:'Si fatigue, douleur ou gêne inhabituelle : raccourcir ou remplacer par marche.'},
+   {who:'Marine',day:'Jeudi',kind:'Réveil musculaire',title:'Petit footing d’activation',desc:'20–25 min faciles, avec 3 accélérations souples d’environ 1 min, jamais à fond.',tasks:[
+    task('race_ma7','Footing facile','15 min très tranquilles'),
+    task('race_ma8','Rappels d’allure','3 × 1 min légèrement plus dynamique, récupération 2 min très lente'),
+    task('race_ma9','Retour au calme','5 min très faciles')
+   ],alert:'Les accélérations doivent rester confortables. Si elle ne se sent pas bien, faire uniquement 20 min faciles.'},
+   {who:'Marine',day:'Vendredi',kind:'Récupération',title:'Repos avant la course',desc:'Pas de course ni de séance jambes. Petite marche facultative et hydratation habituelle.',tasks:[
+    task('race_ma10','Repos','Pas de séance structurée'),
+    task('race_ma11','Préparer la course','Tenue, dossard, chaussures et petit-déjeuner')
+   ],alert:'Pas de séance à rattraper. Priorité au sommeil et à la récupération.'},
+   {who:'Marine',day:'Dimanche',kind:'Course · 10 km',title:'Prom’Classic — 10 km',desc:'Dimanche 10 janvier 2027 · courir à une allure maîtrisée, en gardant la possibilité de ralentir ou marcher.',tasks:[
+    task('race_ma12','Échauffement','10–15 min de marche active et petit trot si elle en a l’habitude'),
+    task('race_ma13','Prom’Classic 10 km','Départ prudent, allure confortable. Ne pas s’imposer 6:00–6:30/km ; adapter à ses sensations'),
+    task('race_ma14','Après-course','Marcher 5–10 min, boire selon la soif et noter les sensations')
+   ],alert:'Le but est de vivre une course positive et de terminer en forme. Arrêter en cas de douleur inhabituelle, malaise, vertiges ou essoufflement anormal.'}
+  ];
+  return [...sessions.filter(s=>s.who!=='Marine'),...marineRaceWeek].map(s=>({...s,week:w}));
+ }
+ return sessions;
+}
+function populate(){
+ $('blockSelect').innerHTML=phases.map((p,i)=>`<option value="${i}">Bloc ${i+1} · ${p[0]}</option>`).join('');
+ $('blockSelect').value='0'; updateWeeks(); $('weekSelect').value='2'; renderWeek();
+ $('milestones').innerHTML=phases.map((p,i)=>`<tr><td><strong>${esc(p[0])}</strong><br><span class="mini">Semaines ${i*4+1} à ${i*4+4}</span></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`).join('');
+}
+function updateWeeks(){
+ const b=+$('blockSelect').value;
+ $('weekSelect').innerHTML=[0,1,2,3].map(n=>{const w=b*4+n,d=weekDate(w),end=new Date(d);end.setDate(end.getDate()+6);return `<option value="${w}">Semaine ${w+1} · ${dateLabel(d)} – ${dateLabel(end)}</option>`}).join('');
+ renderWeek();
+}
+function renderWeek(){
+ const w=+$('weekSelect').value||0, start=weekDate(w), end=new Date(start);end.setDate(end.getDate()+6);
+ $('weekTitle').innerHTML=`<strong>${esc(phases[phaseIndex(w)][0])}</strong><div class="mini">${dateLabel(start)} au ${dateLabel(end)} · ${w===0?'Départ du programme':''}</div>`;
+ $('weekFocus').textContent=phases[phaseIndex(w)][3];
+ const all=sessionsFor(w), html=[];
+ all.forEach((s,si)=>{
+  const items=s.tasks.map((t,ti)=>{
+   const id=`${w}_${s.who}_${s.day}_${t.id}`;
+   const checked=!!db.checks[id];
+   return `<div class="task ${checked?'done':''}"><input type="checkbox" data-check="${esc(id)}" ${checked?'checked':''} id="c_${esc(id)}"><label for="c_${esc(id)}"><strong>${esc(t.title)}</strong><small>${esc(t.detail)}</small></label></div>`;
+  }).join('');
+  const noteKey=`${w}_${s.who}_${s.day}`;
+  html.push(`<details class="session" ${si<2?'open':''}><summary class="session-head"><div><h3>${esc(s.who)} · ${esc(s.day)} — ${esc(s.title)}</h3><p>${esc(s.kind)} · ${esc(s.desc)}</p></div><span class="tag">${s.who==='Axel'?'AXEL':'MARINE'}</span></summary><div class="session-body">${items}<div class="notice ${s.who==='Axel'?'red':''}">${esc(s.alert)}</div></div><div class="session-foot"><div><label for="load_${si}">Charges / durée (facultatif)</label><input id="load_${si}" type="text" data-note="${esc(noteKey)}" data-field="load" value="${esc(db.notes[noteKey]?.load||'')}" placeholder="Ex. 20 kg · 30 min"></div><div><label for="feel_${si}">Sensations</label><input id="feel_${si}" type="text" data-note="${esc(noteKey)}" data-field="feel" value="${esc(db.notes[noteKey]?.feel||'')}" placeholder="Ex. facile, fatigue, gêne…"></div></div></details>`);
+ });
+ $('sessions').innerHTML=html.join('');
+ const checks=[...document.querySelectorAll('[data-check]')], done=checks.filter(c=>c.checked).length;
+ $('doneCount').textContent=`${done} / ${checks.length}`;
+ $('weekProgress').style.width=(checks.length?done/checks.length*100:0)+'%';
+ document.querySelectorAll('[data-check]').forEach(el=>el.addEventListener('change',()=>{db.checks[el.dataset.check]=el.checked;save();el.closest('.task').classList.toggle('done',el.checked);const c=[...document.querySelectorAll('[data-check]')],n=c.filter(x=>x.checked).length;$('doneCount').textContent=`${n} / ${c.length}`;$('weekProgress').style.width=(c.length?n/c.length*100:0)+'%';}));
+ document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.note;db.notes[k]=db.notes[k]||{};db.notes[k][el.dataset.field]=el.value;save();}));
+}
+function renderLogs(){
+ $('trackRows').innerHTML=(db.logs||[]).slice().reverse().map((r,i)=>`<tr><td>${esc(r.date)}</td><td>${esc(r.person)}</td><td>${r.weight?esc(r.weight)+' kg':'—'}</td><td>${esc(r.energy||'—')}</td><td>${esc(r.notes||'')}</td><td><button class="btn secondary small" data-del="${(db.logs.length-1-i)}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan="6" class="mini">Aucune entrée pour le moment.</td></tr>';
+ document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(confirm('Supprimer cette entrée ?')){db.logs.splice(+b.dataset.del,1);save();renderLogs();}}));
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('hidden',v.id!==b.dataset.tab));
+ window.scrollTo({top:0,behavior:'smooth'});
+ if(b.dataset.tab==='week')renderWeek();
+ if(b.dataset.tab==='tracking')renderLogs();
+}));
+$('blockSelect').addEventListener('change',updateWeeks);
+$('weekSelect').addEventListener('change',renderWeek);
+$('trackDate').value=new Date().toISOString().slice(0,10);
+$('trackForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ db.logs=db.logs||[];
+ db.logs.push({person:$('trackPerson').value,date:$('trackDate').value,weight:$('trackWeight').value,energy:$('trackEnergy').value,notes:$('trackNotes').value});
+ save();e.target.reset();$('trackDate').value=new Date().toISOString().slice(0,10);renderLogs();
+});
+$('exportBtn').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify({version:4,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='sauvegarde-carnet-axel-marine.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+});
+$('importFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const parsed=JSON.parse(await f.text());const incoming=parsed.data||parsed;if(!incoming.checks||!incoming.logs)throw new Error('format');
+  if(!confirm('Importer cette sauvegarde et remplacer les données présentes sur cet appareil ?'))return;
+  db={checks:incoming.checks||{},notes:incoming.notes||{},logs:incoming.logs||[]};save();renderWeek();renderLogs();alert('Sauvegarde importée.');
+ }catch(err){alert('Fichier de sauvegarde non reconnu.');}finally{e.target.value='';}
+});
+$('printBtn').addEventListener('click',()=>window.print());
+$('resetBtn').addEventListener('click',()=>{if(confirm('Effacer toutes les coches, notes et entrées de suivi de cet appareil ?')){db={checks:{},notes:{},logs:[]};save();renderWeek();renderLogs();}});
+await initStorage();
+populate();renderWeek();renderLogs();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+ window.addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(err => console.warn('Service worker non enregistré',err));
+ });
+}
+</script>
+</body>
+</html>
