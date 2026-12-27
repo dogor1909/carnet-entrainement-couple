@@ -250,13 +250,29 @@ th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06
   <div class="controls"><button class="btn" id="exportBtn" type="button">Exporter ma sauvegarde</button><label class="btn secondary" for="importFile">Importer une sauvegarde</label><input id="importFile" type="file" accept=".json,application/json" class="hidden"><button class="btn secondary" id="printBtn" type="button">Imprimer le programme</button></div>
   <p class="mini" id="dataStatus" role="status">Initialisation de la sauvegarde automatique…</p>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <h3>Synchronisation entre vos deux téléphones</h3>
+  <p class="mini">Configurez une seule fois votre espace Supabase, puis utilisez les mêmes identifiants sur le téléphone d’Axel et celui de Marine. Les coches, notes et entrées de suivi seront partagées automatiquement.</p>
+  <div class="notice"><strong>Confidentialité :</strong> la clé publique Supabase sert à connecter l’application. L’accès aux données est protégé par votre identifiant d’espace et votre mot de passe commun. Ne partagez pas ces deux derniers en dehors de votre couple.</div>
+  <div class="form-grid" style="display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0">
+   <label>URL du projet Supabase<input id="syncUrl" type="url" placeholder="https://xxxxxxxx.supabase.co" autocomplete="url"></label>
+   <label>Clé publique (anon / publishable)<input id="syncAnon" type="text" placeholder="sb_publishable_… ou clé anon" autocomplete="off"></label>
+   <label>Identifiant de votre espace commun<input id="syncRoom" type="text" placeholder="Générer un identifiant" autocomplete="off"></label>
+   <label>Mot de passe commun (16 caractères minimum)<input id="syncSecret" type="password" placeholder="Mot de passe de synchronisation" autocomplete="new-password"></label>
+  </div>
+  <div class="controls">
+   <button class="btn secondary" id="syncGenerateBtn" type="button">Générer l’espace et le mot de passe</button>
+   <button class="btn secondary" id="syncCopyBtn" type="button">Copier les identifiants</button>
+   <button class="btn" id="syncConnectBtn" type="button">Enregistrer et connecter</button>
+  </div>
+  <p class="mini" id="syncStatus" role="status">Synchronisation non configurée.</p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
   <h3>Réinitialiser</h3>
   <p class="mini">Cette action efface les coches et les données de suivi de cet appareil uniquement.</p>
   <button class="btn secondary" id="resetBtn" type="button">Effacer les données locales</button>
  </div>
 </section>
 </main>
-<div class="footer">Carnet privé Axel & Marine · Fichier autonome · Aucune donnée envoyée en ligne</div>
+<div class="footer">Carnet privé Axel & Marine · Données locales et synchronisation cloud facultative</div>
 </div>
 
 <script>
@@ -266,6 +282,12 @@ const STORE = 'carnet-couple-axel-marine-v5';
 const LEGACY_STORE = 'carnet-couple-axel-marine-v4';
 const DB_NAME = 'carnet-couple-axel-marine';
 const DB_STORE = 'sauvegardes';
+const SYNC_CONFIG_KEY = 'carnet-couple-sync-config-v1';
+let syncConfig = null;
+let syncTimer = null;
+let syncBusy = false;
+let syncLastSuccess = null;
+
 const phases = [
  ['Déc. 2026 · Reprise & fêtes','Installation des habitudes et progression régulière pendant les fêtes.','Reprise progressive, avec les quatre rendez-vous habituels.','Conserver une semaine normale à Noël et au Nouvel An, en adaptant au besoin les séances aux sensations.'],
  ['Janv. 2027 · Base générale','Renforcement régulier et cardio facile ; course seulement après feu vert médical.','Prom’Classic 10 km le dimanche 10 janvier ; semaine d’affûtage du 4 au 10 janvier, puis reprise progressive.','Construire la régularité sans forcer l’allure.'],
@@ -345,17 +367,157 @@ function updateStorageStatus(message){
   ? 'Sauvegarde automatique active ('+methods.join(' + ')+') · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})
   : '⚠️ Sauvegarde automatique non disponible dans ce mode d’ouverture. Utilise « Exporter ma sauvegarde » après tes modifications ou ouvre le fichier dans Chrome.';
 }
-function save(){
+function persistLocal(){
  const snapshot=JSON.parse(JSON.stringify(db));
- let wrote=false;
  if(localStorageOK){
-  try{localStorage.setItem(STORE,JSON.stringify(snapshot));wrote=true;}catch(e){localStorageOK=false;}
+  try{localStorage.setItem(STORE,JSON.stringify(snapshot));}catch(e){localStorageOK=false;}
  }
  if(indexedDBOK){
-  writeIndexed(snapshot).then(()=>{wrote=true;updateStorageStatus('Sauvegarde effectuée dans le stockage local du navigateur · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));}).catch(()=>{indexedDBOK=false;updateStorageStatus();});
+  writeIndexed(snapshot).catch(()=>{indexedDBOK=false;updateStorageStatus();});
  }
- if(!localStorageOK&&!indexedDBOK) updateStorageStatus('⚠️ Le navigateur bloque le stockage automatique. Exporte une sauvegarde JSON après tes modifications.');
- else if(localStorageOK) updateStorageStatus('Sauvegarde effectuée · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+}
+function ensureSyncMeta(){
+ db._syncMeta=db._syncMeta||{};
+ db._syncMeta.checks=db._syncMeta.checks||{};
+ db._syncMeta.notes=db._syncMeta.notes||{};
+ db._syncMeta.deletedLogs=db._syncMeta.deletedLogs||{};
+ db.checks=db.checks||{};
+ db.notes=db.notes||{};
+ db.logs=db.logs||[];
+ db.logs.forEach(r=>{if(!r._syncId)r._syncId=logIdentity(r);});
+}
+function logIdentity(r){
+ return [r.date||'',r.person||'',r.weight||'',r.energy||'',r.notes||''].join('¦');
+}
+function mergeStates(local,remote){
+ const a=JSON.parse(JSON.stringify(local||{})), b=JSON.parse(JSON.stringify(remote||{}));
+ const out={checks:{},notes:{},logs:[],_syncMeta:{checks:{},notes:{},deletedLogs:{}}};
+ const am=a._syncMeta||{}, bm=b._syncMeta||{};
+ const ac=a.checks||{}, bc=b.checks||{};
+ const atc=am.checks||{}, btc=bm.checks||{};
+ for(const k of new Set([...Object.keys(ac),...Object.keys(bc)])){
+  const ta=Number(atc[k]||0),tb=Number(btc[k]||0);
+  const takeB=(tb>ta)||(!(k in ac)&&(k in bc));
+  if(takeB)out.checks[k]=bc[k]; else if(k in ac)out.checks[k]=ac[k];
+  out._syncMeta.checks[k]=Math.max(ta,tb);
+ }
+ const an=a.notes||{}, bn=b.notes||{}, atn=am.notes||{}, btn=bm.notes||{};
+ for(const k of new Set([...Object.keys(an),...Object.keys(bn)])){
+  out.notes[k]={};
+  out._syncMeta.notes[k]={};
+  const av=an[k]||{},bv=bn[k]||{},ameta=atn[k]||{},bmeta=btn[k]||{};
+  for(const f of new Set([...Object.keys(av),...Object.keys(bv)])){
+   const ta=Number(ameta[f]||0),tb=Number(bmeta[f]||0);
+   if(tb>ta || (!(f in av)&&(f in bv)))out.notes[k][f]=bv[f];
+   else if(f in av)out.notes[k][f]=av[f];
+   out._syncMeta.notes[k][f]=Math.max(ta,tb);
+  }
+ }
+ const deleted={...(am.deletedLogs||{}),...(bm.deletedLogs||{})};
+ out._syncMeta.deletedLogs=deleted;
+ const logs=new Map();
+ for(const r of [...(a.logs||[]),...(b.logs||[])]){
+  const item={...r,_syncId:r._syncId||logIdentity(r)};
+  if(!deleted[item._syncId])logs.set(item._syncId,item);
+ }
+ out.logs=[...logs.values()];
+ return out;
+}
+function syncStatus(message){
+ const el=$('syncStatus');if(el)el.textContent=message;
+}
+function readSyncConfig(){
+ try{return JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY)||'null');}catch(e){return null;}
+}
+function fillSyncFields(){
+ const c=syncConfig||{};
+ if($('syncUrl'))$('syncUrl').value=c.url||'';
+ if($('syncAnon'))$('syncAnon').value=c.anon||'';
+ if($('syncRoom'))$('syncRoom').value=c.room||'';
+ if($('syncSecret'))$('syncSecret').value=c.secret||'';
+}
+async function supabaseCall(write,payload){
+ if(!syncConfig)throw new Error('Synchronisation non configurée');
+ const endpoint=syncConfig.url.replace(/\/$/,'')+'/rest/v1/rpc/couple_sync';
+ const response=await fetch(endpoint,{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':syncConfig.anon},
+  body:JSON.stringify({p_room_id:syncConfig.room,p_secret:syncConfig.secret,p_payload:payload??null,p_write:!!write})
+ });
+ let result={};
+ try{result=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(result.message||result.error||('Erreur Supabase '+response.status));
+ return result;
+}
+async function syncCycle(){
+ if(!syncConfig||syncBusy||!navigator.onLine)return;
+ syncBusy=true;
+ try{
+  ensureSyncMeta();
+  const localBefore=JSON.stringify(db);
+  const remote=await supabaseCall(false,null);
+  if(remote.error==='not_found'){
+   const created=await supabaseCall(true,db);
+   if(!created.ok)throw new Error(created.error||'Création de l’espace impossible');
+   syncLastSuccess=new Date();
+   syncStatus('Espace commun créé · synchronisation active.');
+  }else if(!remote.ok){
+   throw new Error(remote.error==='bad_secret'?'Mot de passe incorrect. Vérifiez les identifiants sur les deux téléphones.':(remote.error||'Réponse du serveur invalide'));
+  }else{
+   const remoteData=remote.payload||{checks:{},notes:{},logs:[]};
+   const merged=mergeStates(db,remoteData);
+   const mergedJson=JSON.stringify(merged);
+   const remoteJson=JSON.stringify(remoteData);
+   db=merged;
+   if(mergedJson!==localBefore){
+    persistLocal();
+    if($('sessions'))renderWeek();
+    if($('trackRows'))renderLogs();
+   }
+   if(mergedJson!==remoteJson){
+    const pushed=await supabaseCall(true,merged);
+    if(!pushed.ok)throw new Error(pushed.error||'Envoi impossible');
+   }
+   syncLastSuccess=new Date();
+   syncStatus('Synchronisé · '+syncLastSuccess.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+  }
+ }catch(e){
+  syncStatus('Synchronisation en attente : '+(e.message||'erreur réseau')+'. Les modifications restent enregistrées sur cet appareil.');
+ }finally{
+  syncBusy=false;
+ }
+}
+function scheduleSync(){
+ if(!syncConfig)return;
+ clearTimeout(syncTimer);
+ syncTimer=setTimeout(()=>syncCycle(),900);
+}
+function startSyncPolling(){
+ if(window._coupleSyncInterval)clearInterval(window._coupleSyncInterval);
+ window._coupleSyncInterval=setInterval(()=>syncCycle(),12000);
+ window.addEventListener('online',()=>syncCycle());
+}
+async function connectSync(){
+ const url=$('syncUrl').value.trim().replace(/\/$/,'');
+ const anon=$('syncAnon').value.trim();
+ const room=$('syncRoom').value.trim();
+ const secret=$('syncSecret').value;
+ if(!/^https:\/\/[a-zA-Z0-9.-]+$/.test(url)) {syncStatus('URL Supabase invalide. Copiez l’URL du projet.');return;}
+ if(!anon){syncStatus('Collez la clé publique (anon / publishable) de Supabase.');return;}
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(room)){syncStatus('Identifiant d’espace invalide : générez-en un avec le bouton prévu.');return;}
+ if(secret.length<16){syncStatus('Le mot de passe commun doit contenir au moins 16 caractères.');return;}
+ syncConfig={url,anon,room,secret};
+ try{localStorage.setItem(SYNC_CONFIG_KEY,JSON.stringify(syncConfig));}catch(e){}
+ syncStatus('Connexion à Supabase…');
+ await syncCycle();
+ startSyncPolling();
+}
+function save(){
+ ensureSyncMeta();
+ persistLocal();
+ if(!localStorageOK&&!indexedDBOK) updateStorageStatus('⚠️ Le stockage local est indisponible. Exportez régulièrement une sauvegarde JSON.');
+ else updateStorageStatus('Sauvegarde locale effectuée · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}));
+ scheduleSync();
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function weekDate(w){const d=new Date(START);d.setDate(d.getDate()+w*7);return d;}
@@ -486,12 +648,12 @@ function renderWeek(){
  const checks=[...document.querySelectorAll('[data-check]')], done=checks.filter(c=>c.checked).length;
  $('doneCount').textContent=`${done} / ${checks.length}`;
  $('weekProgress').style.width=(checks.length?done/checks.length*100:0)+'%';
- document.querySelectorAll('[data-check]').forEach(el=>el.addEventListener('change',()=>{db.checks[el.dataset.check]=el.checked;save();el.closest('.task').classList.toggle('done',el.checked);const c=[...document.querySelectorAll('[data-check]')],n=c.filter(x=>x.checked).length;$('doneCount').textContent=`${n} / ${c.length}`;$('weekProgress').style.width=(c.length?n/c.length*100:0)+'%';}));
- document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.note;db.notes[k]=db.notes[k]||{};db.notes[k][el.dataset.field]=el.value;save();}));
+ document.querySelectorAll('[data-check]').forEach(el=>el.addEventListener('change',()=>{db.checks[el.dataset.check]=el.checked;ensureSyncMeta();db._syncMeta.checks[el.dataset.check]=Date.now();save();el.closest('.task').classList.toggle('done',el.checked);const c=[...document.querySelectorAll('[data-check]')],n=c.filter(x=>x.checked).length;$('doneCount').textContent=`${n} / ${c.length}`;$('weekProgress').style.width=(c.length?n/c.length*100:0)+'%';}));
+ document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.note;db.notes[k]=db.notes[k]||{};db.notes[k][el.dataset.field]=el.value;ensureSyncMeta();db._syncMeta.notes[k]=db._syncMeta.notes[k]||{};db._syncMeta.notes[k][el.dataset.field]=Date.now();save();}));
 }
 function renderLogs(){
  $('trackRows').innerHTML=(db.logs||[]).slice().reverse().map((r,i)=>`<tr><td>${esc(r.date)}</td><td>${esc(r.person)}</td><td>${r.weight?esc(r.weight)+' kg':'—'}</td><td>${esc(r.energy||'—')}</td><td>${esc(r.notes||'')}</td><td><button class="btn secondary small" data-del="${(db.logs.length-1-i)}">Suppr.</button></td></tr>`).join('')||'<tr><td colspan="6" class="mini">Aucune entrée pour le moment.</td></tr>';
- document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(confirm('Supprimer cette entrée ?')){db.logs.splice(+b.dataset.del,1);save();renderLogs();}}));
+ document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(confirm('Supprimer cette entrée ?')){const removed=db.logs[+b.dataset.del];ensureSyncMeta();if(removed)db._syncMeta.deletedLogs[removed._syncId||logIdentity(removed)]=Date.now();db.logs.splice(+b.dataset.del,1);save();renderLogs();}}));
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
@@ -506,7 +668,7 @@ $('trackDate').value=new Date().toISOString().slice(0,10);
 $('trackForm').addEventListener('submit',e=>{
  e.preventDefault();
  db.logs=db.logs||[];
- db.logs.push({person:$('trackPerson').value,date:$('trackDate').value,weight:$('trackWeight').value,energy:$('trackEnergy').value,notes:$('trackNotes').value});
+ const newLog={person:$('trackPerson').value,date:$('trackDate').value,weight:$('trackWeight').value,energy:$('trackEnergy').value,notes:$('trackNotes').value};newLog._syncId=logIdentity(newLog);db.logs.push(newLog);
  save();e.target.reset();$('trackDate').value=new Date().toISOString().slice(0,10);renderLogs();
 });
 $('exportBtn').addEventListener('click',()=>{
@@ -523,7 +685,25 @@ $('importFile').addEventListener('change',async e=>{
 $('printBtn').addEventListener('click',()=>window.print());
 $('resetBtn').addEventListener('click',()=>{if(confirm('Effacer toutes les coches, notes et entrées de suivi de cet appareil ?')){db={checks:{},notes:{},logs:[]};save();renderWeek();renderLogs();}});
 await initStorage();
+ensureSyncMeta();
+syncConfig=readSyncConfig();
+fillSyncFields();
+$('syncGenerateBtn').addEventListener('click',()=>{
+ const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);
+ const secretBytes=new Uint8Array(24);crypto.getRandomValues(secretBytes);
+ const room=crypto.randomUUID();
+ const secret=Array.from(secretBytes,b=>b.toString(16).padStart(2,'0')).join('');
+ $('syncRoom').value=room;$('syncSecret').value=secret;
+ syncStatus('Identifiant et mot de passe générés. Configurez Supabase, puis connectez cet appareil.');
+});
+$('syncCopyBtn').addEventListener('click',async()=>{
+ const txt='URL Supabase : '+$('syncUrl').value+'\\nClé publique : '+$('syncAnon').value+'\\nIdentifiant espace : '+$('syncRoom').value+'\\nMot de passe : '+$('syncSecret').value;
+ try{await navigator.clipboard.writeText(txt);syncStatus('Identifiants copiés. Transmettez-les uniquement à votre épouse.');}
+ catch(e){syncStatus('Copie automatique impossible : copiez les champs manuellement.');}
+});
+$('syncConnectBtn').addEventListener('click',connectSync);
 populate();renderWeek();renderLogs();
+if(syncConfig){startSyncPolling();syncCycle();}
 })();
 </script>
 <script>
